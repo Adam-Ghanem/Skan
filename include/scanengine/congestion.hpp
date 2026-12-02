@@ -31,6 +31,7 @@ class CongestionController final {
 public:
     explicit CongestionController(CongestionConfig config = {});
 
+    // Invalid configurations retain a neutral state and ignore feedback.
     bool valid() const noexcept;
     void on_response() noexcept;
     void on_timeout() noexcept;

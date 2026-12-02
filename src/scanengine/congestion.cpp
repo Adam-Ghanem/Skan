@@ -8,6 +8,9 @@ namespace skan::scanengine {
 
 CongestionController::CongestionController(CongestionConfig config) : config_(config)
 {
+    if (!valid()) {
+        return;
+    }
     state_.min_parallelism = config_.min_parallelism;
     state_.max_parallelism = config_.max_parallelism;
     state_.current_parallelism = config_.initial_parallelism;
@@ -34,6 +37,9 @@ void CongestionController::clamp_parallelism() noexcept
 
 void CongestionController::on_response() noexcept
 {
+    if (!valid()) {
+        return;
+    }
     ++state_.responses;
     state_.consecutive_timeouts = 0U;
     if (state_.consecutive_successes < std::numeric_limits<std::size_t>::max()) {
@@ -51,6 +57,9 @@ void CongestionController::on_response() noexcept
 
 void CongestionController::on_timeout() noexcept
 {
+    if (!valid()) {
+        return;
+    }
     ++state_.timeouts;
     state_.consecutive_successes = 0U;
     if (state_.consecutive_timeouts < std::numeric_limits<std::size_t>::max()) {
