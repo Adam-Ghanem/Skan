@@ -104,7 +104,7 @@ def scorecard_document(scorecard: Scorecard) -> dict[str, object]:
 
 
 def render_json(scorecard: Scorecard) -> str:
-    return json.dumps(scorecard_document(scorecard), indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    return json.dumps(scorecard_document(scorecard), indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
 
 
 def render_markdown(scorecard: Scorecard) -> str:
@@ -225,7 +225,7 @@ def write_reports(scorecard: Scorecard, json_path: str | Path, markdown_path: st
                     rollback_errors.append(f"could not remove new {target}: {rollback_error}")
         for target in reversed(targets):
             backup = backups.get(target)
-            if backup is not None and backup.exists():
+            if backup is not None and (backup.exists() or backup.is_symlink()):
                 try:
                     os.replace(backup, target)
                 except OSError as rollback_error:

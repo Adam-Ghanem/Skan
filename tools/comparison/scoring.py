@@ -126,20 +126,23 @@ def score_scanner(
             continue
         scanner_names.add(run.scanner)
         versions.add(run.version)
+        # Invalid timing must never leak non-JSON numbers into diagnostic reports.
+        elapsed = run.elapsed_seconds
+        valid_elapsed = elapsed is not None and math.isfinite(elapsed) and elapsed >= 0
         raw_runs.append(
             RunSample(
                 scenario.identifier,
                 run.status.value,
                 run.scanner,
                 run.version,
-                run.elapsed_seconds,
+                elapsed if valid_elapsed else None,
                 run.diagnostic,
             )
         )
         if run.status != RunStatus.COMPLETE:
             excluded.append((scenario.identifier, run.status.value, run.diagnostic))
             continue
-        if run.elapsed_seconds is None or not math.isfinite(run.elapsed_seconds) or run.elapsed_seconds < 0:
+        if not valid_elapsed:
             excluded.append((scenario.identifier, "invalid", "elapsed time is missing or invalid"))
             continue
         observations = {observation.endpoint: observation for observation in run.observations}
