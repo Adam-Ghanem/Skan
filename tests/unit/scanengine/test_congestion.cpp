@@ -1,6 +1,29 @@
 #include <cassert>
+#include <limits>
 
 #include "scanengine/congestion.hpp"
+
+namespace {
+void assert_invalid_inert(skan::scanengine::CongestionConfig config)
+{
+    skan::scanengine::CongestionController controller(config);
+    assert(!controller.valid());
+    assert(controller.state().current_parallelism == 1U);
+    assert(controller.state().min_parallelism == 1U);
+    assert(controller.state().max_parallelism == 1U);
+    for (unsigned int count = 0U; count < 10U; ++count) {
+        controller.on_response();
+        controller.on_timeout();
+    }
+    assert(controller.state().current_parallelism == 1U);
+    assert(controller.state().responses == 0U);
+    assert(controller.state().timeouts == 0U);
+    assert(controller.state().consecutive_timeouts == 0U);
+    assert(controller.state().consecutive_successes == 0U);
+    assert(controller.state().backoff_count == 0U);
+    assert(controller.state().drop_rate == 0.0);
+}
+} // namespace
 
 int main()
 {
@@ -44,5 +67,27 @@ int main()
     invalid.initial_parallelism = 1U;
     CongestionController invalid_controller(invalid);
     assert(!invalid_controller.valid());
+    invalid = {};
+    invalid.min_parallelism = 16U;
+    invalid.max_parallelism = 2U;
+    assert_invalid_inert(invalid);
+    invalid = {};
+    invalid.backoff_factor = std::numeric_limits<double>::quiet_NaN();
+    assert_invalid_inert(invalid);
+    invalid = {};
+    invalid.drop_rate_alpha = std::numeric_limits<double>::infinity();
+    assert_invalid_inert(invalid);
+    invalid = {};
+    invalid.timeout_threshold = 0U;
+    assert_invalid_inert(invalid);
+    invalid = {};
+    invalid.recovery_threshold = 0U;
+    assert_invalid_inert(invalid);
+    invalid = {};
+    invalid.min_parallelism = 0U;
+    assert_invalid_inert(invalid);
+    invalid = {};
+    invalid.initial_parallelism = 65U;
+    assert_invalid_inert(invalid);
     return 0;
 }
