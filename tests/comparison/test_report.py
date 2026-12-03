@@ -83,6 +83,57 @@ class ComparisonReportTests(unittest.TestCase):
         self.assertIn("Quality gates", markdown)
         self.assertIn(scorecard.manifest_sha256, markdown)
 
+    def test_invalid_timing_is_excluded_and_serializes_as_json_null(self) -> None:
+        endpoint = Endpoint("127.0.0.1", "tcp", 8080)
+        manifest = ComparisonManifest(
+            1, "invalid-timing",
+            (Scenario("web", endpoint.target, endpoint.protocol, 30.0,
+                      "operator-controlled-lab", (Expectation(endpoint, "open"),)),),
+        )
+
+        def reject_nonfinite(value: str):
+            raise AssertionError(f"Non-JSON constant: {value}")
+
+        for status in (RunStatus.COMPLETE, RunStatus.ERROR, RunStatus.TIMEOUT):
+            for elapsed in (float("nan"), float("inf"), -float("inf"), -1.0, None):
+                with self.subTest(status=status, elapsed=elapsed):
+                    run = ScannerRun("Skan", "test", status, elapsed, ())
+                    scorecard = build_scorecard(
+                        manifest, {"skan": {"web": run}}, {}, quality_gates_passed=False,
+                    )
+                    parsed = json.loads(render_json(scorecard), parse_constant=reject_nonfinite)
+                    metrics = parsed["scanners"]["skan"]
+                    self.assertIsNone(metrics["runs"][0]["elapsed_seconds"])
+                    self.assertEqual(metrics["elapsed_seconds"]["samples"], [])
+                    self.assertEqual(metrics["port_states"]["expected"], 0)
+                    self.assertEqual(len(metrics["excluded"]), 1)
+                    if status == RunStatus.COMPLETE:
+                        self.assertEqual(metrics["excluded"][0]["status"], "invalid")
+                    self.assertFalse(parsed["superiority"]["claim_allowed"])
+
+    def test_report_rollback_preserves_dangling_symlink(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="skan-report-symlink-") as directory:
+            work = Path(directory)
+            json_path = work / "scorecard.json"
+            markdown_path = work / "scorecard.md"
+            json_path.symlink_to("missing-original.json")
+            markdown_path.write_text("old-markdown", encoding="utf-8")
+            real_replace = __import__("os").replace
+
+            def fail_install(source, destination):
+                if Path(destination) == markdown_path and Path(source).suffix == ".tmp":
+                    raise OSError("injected install failure")
+                return real_replace(source, destination)
+
+            with patch("tools.comparison.report.os.replace", side_effect=fail_install):
+                with self.assertRaisesRegex(OSError, "injected install"):
+                    write_reports(self.scorecard(), json_path, markdown_path)
+            self.assertTrue(json_path.is_symlink())
+            self.assertEqual(str(json_path.readlink()), "missing-original.json")
+            self.assertFalse(json_path.exists())
+            self.assertEqual(markdown_path.read_text(encoding="utf-8"), "old-markdown")
+            self.assertFalse(list(work.glob(".*.backup")))
+
     def test_markdown_environment_values_use_unbreakable_code_spans(self) -> None:
         scorecard = replace(self.scorecard(), environment=(("lab", "edge`node"),))
         markdown = render_markdown(scorecard)
