@@ -41,5 +41,28 @@ int main()
                              RttSampleValidity::ValidResponse));
     assert(estimator.timeout() == config.maximum_timeout);
     assert(estimator.average_sample_ms() > 0.0);
+    // Only the timeout is constrained by policy; measured RTT statistics are not.
+    RttEstimator fast(config);
+    assert(fast.observe(std::chrono::milliseconds{10}, RttSampleValidity::ValidResponse));
+    assert(fast.srtt().value() == std::chrono::milliseconds{10});
+    assert(fast.rttvar().value() == std::chrono::milliseconds{5});
+    assert(fast.timeout() == config.minimum_timeout);
+
+    RttEstimator zero(config);
+    assert(zero.observe(std::chrono::milliseconds{0}, RttSampleValidity::ValidResponse));
+    assert(zero.srtt().value() == std::chrono::milliseconds{0});
+    assert(zero.rttvar().value() == std::chrono::milliseconds{0});
+    assert(zero.timeout() == config.minimum_timeout);
+
+    RttEstimator slow(config);
+    assert(slow.observe(std::chrono::milliseconds{5000}, RttSampleValidity::ValidResponse));
+    assert(slow.srtt().value() == std::chrono::milliseconds{5000});
+    assert(slow.rttvar().value() == std::chrono::milliseconds{2500});
+    assert(slow.timeout() == config.maximum_timeout);
+
+    RttEstimator extreme(config);
+    assert(extreme.observe(std::chrono::milliseconds::max(), RttSampleValidity::ValidResponse));
+    assert(extreme.srtt().value() == std::chrono::milliseconds::max());
+    assert(extreme.timeout() == config.maximum_timeout);
     return 0;
 }
