@@ -169,7 +169,7 @@ sudo skan -sS -p 1-1024 --open --reason 192.0.2.2
 | `-oN`, `-oX`, `-oG`, `-oA` | Normal, XML, grepable, or aggregate output |
 | `--top-ports 1..100` | Deterministic Skan-owned common TCP corpus |
 
-See [CLI compatibility and limitations](docs/NMAP_COMPATIBILITY.md) for exact boundaries.
+See [CLI compatibility and limitations](docs/CLI_COMPATIBILITY.md) for exact boundaries.
 See [Service fingerprinting](docs/SERVICE_FINGERPRINTS.md) for the clean-room probe format and corpus limits.
 See [OS evidence confidence](docs/OS_EVIDENCE_CONFIDENCE.md) for scoring, missing observations, and classification limits.
 See [Core scanner contract](docs/CORE_SCANNER_SPEC.md),
