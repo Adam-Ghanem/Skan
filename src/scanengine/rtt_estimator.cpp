@@ -5,6 +5,22 @@
 #include <limits>
 
 namespace skan::scanengine {
+namespace {
+
+// Measurement values are independent of the configured retransmission timeout bounds.
+std::optional<std::chrono::milliseconds> measurement_duration(long double value) noexcept
+{
+    using Duration = std::chrono::milliseconds;
+    if (!std::isfinite(value) || value < 0.0L) {
+        return std::nullopt;
+    }
+    if (value >= static_cast<long double>(Duration::max().count())) {
+        return Duration::max();
+    }
+    return Duration{static_cast<Duration::rep>(value)};
+}
+
+} // namespace
 
 RttEstimator::RttEstimator(RttEstimatorConfig config) : config_(config)
 {
@@ -62,7 +78,7 @@ std::optional<std::chrono::milliseconds> RttEstimator::srtt() const noexcept
     if (!srtt_ms_.has_value()) {
         return std::nullopt;
     }
-    return clamp_timeout(*srtt_ms_);
+    return measurement_duration(*srtt_ms_);
 }
 
 std::optional<std::chrono::milliseconds> RttEstimator::rttvar() const noexcept
@@ -70,7 +86,7 @@ std::optional<std::chrono::milliseconds> RttEstimator::rttvar() const noexcept
     if (!rttvar_ms_.has_value()) {
         return std::nullopt;
     }
-    return clamp_timeout(*rttvar_ms_);
+    return measurement_duration(*rttvar_ms_);
 }
 
 std::optional<std::chrono::milliseconds> RttEstimator::last_sample() const noexcept
