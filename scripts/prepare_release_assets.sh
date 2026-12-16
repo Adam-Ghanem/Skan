@@ -7,7 +7,8 @@ if [[ $# -ne 2 ]]; then
 fi
 package=$1
 assets=$2
-name=$(basename -- "$package")
+# Parameter expansion preserves trailing newlines for the filename check.
+name=${package##*/}
 if [[ ! -f "$package" || -L "$package" ||
       ! "$name" =~ ^skan_[0-9][0-9A-Za-z.+:~_-]*_amd64\.deb$ ]]; then
     echo "expected a regular amd64 Skan Debian package" >&2

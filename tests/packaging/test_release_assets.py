@@ -81,6 +81,20 @@ class ReleaseAssetTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(self.assets.exists())
 
+    def test_trailing_newline_in_package_name_is_rejected(self):
+        package = self.source / (PACKAGE_NAME + "\n")
+        package.write_bytes(PAYLOAD)
+        result = self.stage(package)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.assets.exists())
+
+    def test_symlink_package_is_rejected_without_creating_output(self):
+        package = self.source / "skan_0.1.1-1_amd64.deb"
+        package.symlink_to(self.package)
+        result = self.stage(package)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.assets.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
