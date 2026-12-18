@@ -237,15 +237,22 @@ int main(int argc, char **argv)
         "200 news.example ready\r\n101 Capability list:\r\nVERSION 2\r\n.\r\n");
     if (!nntp_match.matched || nntp_match.strength != skan::detect::ServiceMatchStrength::Hard ||
         nntp_match.service != "nntp" || nntp_match.product != "NNTP" ||
-        nntp_match.version != "2" || nntp_match.confidence < 0.99) {
+        !nntp_match.version.empty() ||
+        !nntp_match.evidence || nntp_match.evidence->protocol_version != "2" ||
+        nntp_match.evidence->validator != "nntp-capabilities-v1" || nntp_match.evidence->kind != "structured" ||
+        !nntp_match.evidence->version_source.empty() || !nntp_match.evidence->body_complete ||
+        nntp_match.confidence != 0.97) {
         return fail("NNTP compiled matcher mismatch");
     }
     const auto socks5_match = service_matcher.match(*socks5, std::string("\x05\x00", 2U));
     if (!socks5_match.matched ||
         socks5_match.strength != skan::detect::ServiceMatchStrength::Hard ||
         socks5_match.service != "socks5" || socks5_match.product != "SOCKS" ||
-        socks5_match.version != "5" || socks5_match.extra != "no-authentication" ||
-        socks5_match.confidence < 0.99) {
+        !socks5_match.version.empty() || socks5_match.extra != "no-authentication" ||
+        !socks5_match.evidence || socks5_match.evidence->protocol_version != "5" ||
+        socks5_match.evidence->validator != "socks5-method-v1" || socks5_match.evidence->kind != "structured" ||
+        !socks5_match.evidence->version_source.empty() || !socks5_match.evidence->body_complete ||
+        socks5_match.confidence != 0.97) {
         return fail("SOCKS5 compiled matcher mismatch");
     }
     const auto ajp13_match =
@@ -253,15 +260,22 @@ int main(int argc, char **argv)
     if (!ajp13_match.matched ||
         ajp13_match.strength != skan::detect::ServiceMatchStrength::Hard ||
         ajp13_match.service != "ajp13" ||
-        ajp13_match.product != "Apache-JServ-Protocol" || ajp13_match.version != "1.3" ||
-        ajp13_match.confidence < 0.99) {
+        ajp13_match.product != "Apache-JServ-Protocol" || !ajp13_match.version.empty() ||
+        !ajp13_match.evidence || ajp13_match.evidence->protocol_version != "1.3" ||
+        ajp13_match.evidence->validator != "ajp13-cpong-v1" || ajp13_match.evidence->kind != "structured" ||
+        !ajp13_match.evidence->version_source.empty() || !ajp13_match.evidence->body_complete ||
+        ajp13_match.confidence != 0.97) {
         return fail("AJP13 compiled matcher mismatch");
     }
     const auto rsync_match = service_matcher.match(*rsync, "@RSYNCD: 31.0\n");
     if (!rsync_match.matched ||
         rsync_match.strength != skan::detect::ServiceMatchStrength::Hard ||
         rsync_match.service != "rsync" || rsync_match.product != "rsyncd" ||
-        rsync_match.version != "31.0" || rsync_match.confidence < 0.99) {
+        !rsync_match.version.empty() ||
+        !rsync_match.evidence || rsync_match.evidence->protocol_version != "31.0" ||
+        rsync_match.evidence->validator != "rsync-greeting-v1" || rsync_match.evidence->kind != "structured" ||
+        !rsync_match.evidence->version_source.empty() || !rsync_match.evidence->body_complete ||
+        rsync_match.confidence != 0.97) {
         return fail("rsync compiled matcher mismatch");
     }
 
