@@ -6,15 +6,23 @@ Skan is a network reconnaissance tool. Use it only on systems and networks you o
 
 ## Reporting a vulnerability
 
-Do not publish exploitable details in a public issue. Contact the repository owner through the private security-reporting channel available on the GitHub repository. Include the affected commit, reproduction conditions, impact, and the smallest safe proof of concept.
+Report vulnerabilities in Skan privately. If GitHub's private vulnerability reporting is available, use the repository's Security tab; otherwise contact the maintainer privately to agree on a reporting channel. Do not publish exploitable details in public issues or pull requests.
+
+Include the affected release or commit, platform, expected and observed behavior, impact, and sanitized logs from an isolated or authorized environment. Do not include credentials, access tokens, third-party scan results, customer data, or unrelated personal information. Coordinate disclosure with the maintainer.
 
 ## Supported version
 
-Security fixes currently target the latest commit on `main`. Tagged release support will be documented when the first release is published.
+Security fixes currently target the latest commit on `main`. Published tags are snapshots; they are not a promise of ongoing backports or a security support window. Consult the latest release notes for the changes included in each tagged version.
 
 ## Scope boundary
 
 Unsupported raw capability is reported explicitly. A capability failure must never be converted into fabricated scan evidence or a silent fallback.
+
+## Release assurance
+
+Before publishing a release, review the CI results for the exact candidate commit, including dependency and security checks, packaging verification, and regression tests. A failed or skipped check is not a passing result. Distinguish infrastructure failures from product defects, and document any remaining limitations. Verify release asset checksums against the published release metadata.
+
+An absence of reported vulnerabilities or a successful CI run is not a guarantee of security. Retest security-sensitive changes in isolated environments and disclose unresolved issues responsibly.
 
 ## Linux package security
 
